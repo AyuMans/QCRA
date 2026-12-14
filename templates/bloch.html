@@ -1,0 +1,56 @@
+<section class="section bloch-panel" aria-labelledby="bloch-heading">
+    <h2 id="bloch-heading">Bloch sphere</h2>
+    {% if bloch.steps %}
+    <p class="description">Select a gate to inspect the state after it and all preceding gates.</p>
+    <div class="bloch-controls">
+        <label for="bloch-gate">Gate in analysed circuit
+            <select id="bloch-gate">
+                {% for step in bloch.steps %}
+                <option value="{{ loop.index0 }}"{% if loop.index0 == 1 %} selected{% endif %}>{{ step.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
+    <div class="bloch-display">
+        <div class="bloch-plot">
+            <canvas id="bloch-sphere" width="640" height="640" tabindex="0"
+                    aria-label="Rotatable three-dimensional Bloch sphere" aria-describedby="bloch-orbit-help"></canvas>
+            <div class="bloch-orbit-controls">
+                <p id="bloch-orbit-help">Drag or use arrow keys to rotate.</p>
+                <button type="button" id="bloch-reset-view">Reset view</button>
+            </div>
+        </div>
+        <div class="bloch-legend">
+            <p id="bloch-legend-help">Toggle a qubit to show or hide its vector.</p>
+            <table aria-describedby="bloch-legend-help">
+                <caption>Measurement probabilities</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Qubit</th>
+                        <th scope="col">|0⟩</th>
+                        <th scope="col">|1⟩</th>
+                        <th scope="col">State</th>
+                    </tr>
+                </thead>
+                <tbody id="bloch-qubits">
+                    {% for vector in bloch.steps[0].vectors %}
+                    <tr>
+                        <th scope="row">
+                            <button type="button" class="bloch-qubit-toggle" aria-pressed="true">
+                                <span aria-hidden="true"></span>q{{ loop.index0 }}
+                            </button>
+                        </th>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <script type="application/json" id="bloch-steps">{{ bloch.steps|tojson }}</script>
+    <script defer src="{{ url_for('static', filename='bloch.js') }}"></script>
+    {% endif %}
+    {% if bloch.error %}<p class="description">{{ bloch.error }}</p>{% endif %}
+</section>
