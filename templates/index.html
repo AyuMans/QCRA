@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<div class="container">
+<div class="container{% if not analysis %} container--input-only{% endif %}">
     <header>
         <h1>Quantum Circuit Resource Analyser</h1>
         <p>Analyse quantum circuits and understand their resource requirements.</p>
@@ -32,7 +32,7 @@
     <div class="error">{{ error }}</div>
     {% endif %}
 
-    <div class="dashboard-layout">
+    <div class="dashboard-layout{% if not analysis %} dashboard-layout--input-only{% endif %}">
 
         <!-- LEFT COLUMN: INPUTS -->
         <div class="input-column">
@@ -44,8 +44,7 @@
                 <section class="section">
                     <h2>Circuit Builder</h2>
                     <p class="description">
-                        Select the number of qubits and add gates to construct
-                        your quantum circuit.
+                        Create your qubits, then add gates to build the circuit.
                     </p>
 
                     <form method="POST" id="builder-form">
@@ -68,11 +67,14 @@
 
                         <div id="circuit-container"></div>
 
-                        <button type="submit" class="analyse-button">
+                        <button type="submit" class="analyse-button" id="analyse-builder" hidden>
                             Analyse Circuit
                         </button>
                     </form>
                 </section>
+                {% if bloch and active_tab == 'builder' %}
+                    {% include 'bloch.html' %}
+                {% endif %}
             </div>
 
             <!-- CODE ANALYSER -->
@@ -81,10 +83,6 @@
                  {% if active_tab != 'code' %}style="display:none"{% endif %}>
                 <section class="section">
                     <h2>Code Analyser</h2>
-                    <p class="description">
-                        Enter Python code that creates a Qiskit QuantumCircuit.
-                    </p>
-
                     <form method="POST" id="code-form">
                         <input type="hidden" name="form_type" value="code">
                         <input type="hidden" id="code-action" name="action" value="analyse">
@@ -92,7 +90,8 @@
                         <label for="code">Qiskit Code:</label>
                         <textarea id="code"
                                   name="code"
-                                  rows="12"
+                                  rows="8"
+                                  required
                                   placeholder="Enter your Qiskit code here...">{{ code }}</textarea>
 
                         <button type="submit" class="analyse-button">
@@ -100,25 +99,16 @@
                         </button>
                     </form>
 
-                    <div class="code-example">
-                        <h3>Example Code</h3>
-                        <pre><code>from qiskit import QuantumCircuit
-
-qc = QuantumCircuit(3)
-
-qc.h(0)
-qc.cx(0, 1)
-qc.x(2)
-qc.cz(1, 2)
-qc.swap(0, 2)</code></pre>
-                    </div>
                 </section>
+                {% if bloch and active_tab == 'code' %}
+                    {% include 'bloch.html' %}
+                {% endif %}
             </div>
         </div>
 
         <!-- RIGHT COLUMN: RESULTS -->
+        {% if analysis %}
         <div class="output-column">
-            {% if analysis %}
             <section class="section results-overview" aria-label="Analysis summary">
                 <h2>Results overview</h2>
                 <div class="overview-counts">
@@ -140,14 +130,12 @@ qc.swap(0, 2)</code></pre>
                 <p class="overview-note">Review your original circuit, then choose Transpile to configure optimization. Necessity, execution and equivalence have not been checked yet.</p>
                 {% endif %}
             </section>
-            {% endif %}
             {% if transpilation_verification and not (comparison and transpiled_analysis) %}
                 {% include 'verification.html' %}
             {% endif %}
 
             {% set input_form_id = 'code-form' if active_tab == 'code' else 'builder-form' %}
 
-            {% if analysis %}
             <details class="section basis-configuration" id="basis-settings" {% if error and request.form.get('action') == 'transpile' %}open{% endif %}>
                 <summary class="basis-settings-summary">
                     <strong>Transpilation settings</strong>
@@ -184,7 +172,6 @@ qc.swap(0, 2)</code></pre>
                 <button type="button" class="transpile-button basis-apply" onclick="selectTranspilationView(document.getElementById('transpile-basis-control').value)">Apply and transpile</button>
                 </div>
             </details>
-            {% endif %}
 
             {% macro analysis_details(data, diagram_title='Circuit Diagram') %}
                 <div class="metrics">
@@ -243,8 +230,6 @@ qc.swap(0, 2)</code></pre>
                     <pre class="circuit">{{ transpiled_diagram if diagram_title == 'Final Transpiled Circuit' else data.diagram }}</pre>
                 </section>
             {% endmacro %}
-
-            {% if analysis %}
 
             <!-- ORIGINAL ANALYSIS VIEW -->
             <div id="original-analysis-view"
@@ -426,21 +411,8 @@ qc.swap(0, 2)</code></pre>
             </div>
             {% endif %}
 
-            {% else %}
-            <section class="section empty-results">
-                <h2>Analysis Results</h2>
-                <p>
-                    Build a circuit or enter Qiskit code, then click Analyse
-                    to view the resource metrics and circuit diagram.
-                </p>
-            </section>
-
-            <section class="section empty-diagram">
-                <h2>Circuit Diagram</h2>
-                <p>The circuit diagram will appear here after analysis.</p>
-            </section>
-            {% endif %}
         </div>
+        {% endif %}
     </div>
 </div>
 
@@ -459,9 +431,8 @@ qc.swap(0, 2)</code></pre>
         codeTab.classList.toggle("active", tabName === "code");
     }
 
-    // Build the selected number of qubits.
-    // Each qubit starts with one H gate.
-    function createCircuit() {
+    // Build the selected number of qubits and restore any submitted gates.
+    function createCircuit(savedGates = []) {
         const input = document.getElementById("num_qubits");
         const container = document.getElementById("circuit-container");
         const numQubits = Number.parseInt(input.value, 10);
@@ -479,10 +450,13 @@ qc.swap(0, 2)</code></pre>
         container.innerHTML = "";
 
         for (let i = 0; i < numQubits; i++) {
-            const card = createQubitCard(i, numQubits);
-            container.appendChild(card);
-            addGate(i, numQubits, "h");
+            container.appendChild(createQubitCard(i, numQubits));
         }
+
+        savedGates.forEach(function (gate) {
+            addGate(Number(gate.q1), numQubits, gate.gate, gate.q2);
+        });
+        document.getElementById("analyse-builder").hidden = false;
     }
 
     // Create one qubit card.
@@ -514,7 +488,7 @@ qc.swap(0, 2)</code></pre>
 
     // Add a gate to a qubit card.
     // CX, CZ and SWAP show a target-qubit dropdown.
-    function addGate(qubitIndex, numQubits, defaultGate = "h", defaultTarget = null) {
+    function addGate(qubitIndex, numQubits, defaultGate = "", defaultTarget = null) {
         const container = document.getElementById("gates-" + qubitIndex);
         const row = document.createElement("div");
         row.className = "gate-row";
@@ -528,10 +502,12 @@ qc.swap(0, 2)</code></pre>
 
         const gateSelect = document.createElement("select");
         gateSelect.name = "gate";
+        gateSelect.setAttribute("aria-label", "Gate for qubit " + qubitIndex);
         gateSelect.setAttribute("form", "builder-form");
         gateSelect.required = true;
 
         const gateOptions = [
+            ["", "Select gate"],
             ["h", "H"],
             ["x", "X"],
             ["y", "Y"],
@@ -548,6 +524,7 @@ qc.swap(0, 2)</code></pre>
             option.value = gate[0];
             option.textContent = gate[1];
             option.selected = gate[0] === defaultGate;
+            option.disabled = gate[0] === "";
             gateSelect.appendChild(option);
         });
 
@@ -558,6 +535,7 @@ qc.swap(0, 2)</code></pre>
 
         const targetSelect = document.createElement("select");
         targetSelect.name = "q2";
+        targetSelect.setAttribute("aria-label", "Target qubit");
         targetSelect.setAttribute("form", "builder-form");
 
         for (let i = 0; i < numQubits; i++) {
@@ -609,21 +587,7 @@ qc.swap(0, 2)</code></pre>
         const shouldRestoreBuilder = {{ 'true' if active_tab == 'builder' and analysis else 'false' }};
 
         if (shouldRestoreBuilder) {
-            const qubitInput = document.getElementById("num_qubits");
-            const container = document.getElementById("circuit-container");
-            const numQubits = Number.parseInt(qubitInput.value, 10);
-
-            container.innerHTML = "";
-
-            for (let i = 0; i < numQubits; i++) {
-                container.appendChild(createQubitCard(i, numQubits));
-            }
-
-            savedGates.forEach(function (gate) {
-                addGate(Number(gate.q1), numQubits, gate.gate, gate.q2);
-            });
-        } else {
-            createCircuit();
+            createCircuit(savedGates);
         }
 
         const activeTab = "{{ active_tab }}";

@@ -4,6 +4,7 @@ from flask import Flask, render_template, request
 from qiskit import QuantumCircuit
 
 from analyser import analyse_circuit
+from bloch import bloch_history
 
 # NEW: Import the transpilation function
 from transpile import transpile_circuit, BASIS_PRESETS, SUPPORTED_BASIS_GATES
@@ -451,6 +452,7 @@ def index():
 
         # Existing template variables
         analysis=analysis,
+        bloch=bloch_history(qc) if analysis else None,
 
         error=error,
 

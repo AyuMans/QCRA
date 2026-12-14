@@ -21,6 +21,10 @@ body {
     margin: 24px auto;
 }
 
+.container--input-only {
+    max-width: 760px;
+}
+
 /* HEADER */
 header {
     text-align: center;
@@ -67,9 +71,13 @@ header p {
 /* DASHBOARD LAYOUT */
 .dashboard-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
     align-items: start;
-    gap: 20px;
+    gap: 14px;
+}
+
+.dashboard-layout--input-only {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .input-column,
@@ -84,13 +92,13 @@ header p {
 
 .input-column .section,
 .output-column .section {
-    margin-bottom: 16px;
+    margin-bottom: 12px;
 }
 
 /* SECTIONS */
 .section {
     background: white;
-    padding: 22px;
+    padding: 18px;
     margin-bottom: 20px;
     border-radius: 10px;
     border: 1px solid #ddd;
@@ -111,7 +119,6 @@ header p {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 20px;
     flex-wrap: wrap;
 }
 
@@ -125,53 +132,63 @@ header p {
     cursor: pointer;
 }
 
+#circuit-container:not(:empty) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    align-items: start;
+    gap: 10px;
+    margin-top: 14px;
+}
+
 .qubit-card {
     background: #fafafa;
     border: 1px solid #ddd;
     border-radius: 8px;
-    padding: 15px;
-    margin-bottom: 15px;
+    padding: 10px;
+    min-width: 0;
 }
 
 .qubit-card h3 {
-    margin-top: 0;
+    margin: 0 0 8px;
+    font-size: 16px;
 }
 
 .gate-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
+    gap: 6px;
+    margin-bottom: 8px;
     flex-wrap: wrap;
 }
 
 .gate-row select {
-    padding: 8px;
+    padding: 5px;
     max-width: 100%;
 }
 
 .target-container {
     display: inline-flex;
+    min-width: 0;
 }
 
 .target-container select {
-    max-width: 160px;
+    max-width: min(100%, 160px);
 }
 
 .add-gate-button {
-    padding: 8px 15px;
+    padding: 5px 9px;
     cursor: pointer;
 }
 
 .remove-button {
-    padding: 7px 12px;
+    padding: 5px 8px;
     cursor: pointer;
 }
 
 /* ANALYSE BUTTON */
 .analyse-button {
-    margin-top: 15px;
-    padding: 12px 25px;
+    margin-top: 12px;
+    padding: 9px 16px;
     border: none;
     border-radius: 6px;
     cursor: pointer;
@@ -183,8 +200,8 @@ header p {
 textarea {
     display: block;
     width: 100%;
-    padding: 15px;
-    margin-top: 10px;
+    padding: 12px;
+    margin-top: 6px;
     font-family: monospace;
     font-size: 14px;
     border: 1px solid #ccc;
@@ -192,18 +209,137 @@ textarea {
     resize: vertical;
 }
 
-.code-example {
-    margin-top: 15px;
+/* BLOCH SPHERE */
+.bloch-controls label {
+    display: grid;
+    gap: 6px;
+    font-weight: bold;
+}
+
+.bloch-controls select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #a6adba;
+    border-radius: 6px;
+    background: white;
+    color: inherit;
+    font: inherit;
+    font-weight: normal;
+}
+
+.bloch-display {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.bloch-plot {
+    flex: 1 1 225px;
     min-width: 0;
 }
 
-.code-example pre {
-    background: #f5f5f5;
-    padding: 15px;
-    border-radius: 6px;
-    overflow-x: auto;
-    font-family: monospace;
-    font-size: 13px;
+.bloch-display canvas {
+    display: block;
+    width: min(320px, 100%);
+    height: auto;
+    margin: auto;
+    cursor: grab;
+    touch-action: none;
+}
+
+.bloch-display canvas:active {
+    cursor: grabbing;
+}
+
+.bloch-orbit-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+
+.bloch-orbit-controls p,
+.bloch-legend > p {
+    margin: 0;
+    color: #525d70;
+    font-size: 14px;
+}
+
+.bloch-orbit-controls button {
+    padding: 5px 8px;
+    border: 1px solid #a6adba;
+    border-radius: 5px;
+    background: white;
+    color: inherit;
+    cursor: pointer;
+}
+
+.bloch-legend {
+    flex: 1 1 215px;
+    min-width: 0;
+    align-self: center;
+}
+
+.bloch-legend table {
+    width: 100%;
+    margin-top: 10px;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.bloch-legend caption {
+    text-align: left;
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 6px;
+}
+
+.bloch-legend th,
+.bloch-legend td {
+    border-bottom: 1px solid #e2e7ee;
+    padding: 3px 5px;
+    text-align: right;
+}
+
+.bloch-legend th:first-child,
+.bloch-legend th:last-child,
+.bloch-legend td:last-child {
+    text-align: left;
+}
+
+.bloch-qubit-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border: 1px solid #c7cfdb;
+    border-radius: 5px;
+    background: white;
+    color: #26354d;
+    cursor: pointer;
+    font: inherit;
+    font-weight: bold;
+}
+
+.bloch-qubit-toggle span {
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--qubit-color);
+    border-radius: 50%;
+    background: var(--qubit-color);
+}
+
+.bloch-qubit-toggle[aria-pressed="false"] span {
+    background: transparent;
+}
+
+.bloch-qubit-toggle[aria-pressed="false"] {
+    text-decoration: line-through;
 }
 
 /* ERROR */
@@ -314,17 +450,6 @@ textarea {
     font-size: 12px;
     line-height: 1.5;
     white-space: pre;
-}
-
-.empty-results,
-.empty-diagram {
-    min-height: 150px;
-}
-
-.empty-results p,
-.empty-diagram p {
-    color: #666;
-    line-height: 1.5;
 }
 
 /* ANALYSIS HEADER AND TRANSPILATION DROPDOWN */
